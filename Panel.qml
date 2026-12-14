@@ -34,7 +34,6 @@ Panel {
   property bool use24HourClock: true
   readonly property int warningMinutes: Math.max(1, Number(setting("warningMinutes", 5)) || 5)
   readonly property bool notificationsEnabled: setting("notifications", true) !== false
-  readonly property bool soundEnabled: setting("sound", true) !== false
   readonly property var selectedSlots: ScheduleModel.slotsForDay(schedule, selectedDay)
   readonly property bool selectedIsToday: selectedDay === now.getDay()
   readonly property string statusText: activeSlot
@@ -377,8 +376,6 @@ Panel {
       + ScheduleModel.formatRemaining(root.activeSlot.remainingSeconds) + " remaining"
     root.bar.run("notify-send -a deadline-timer " + Util.shellQuote("Deadline approaching")
       + " " + Util.shellQuote(message))
-    if (root.soundEnabled)
-      root.bar.run("canberra-gtk-play --id=alarm-clock-elapsed")
   }
 
   function handleMove(dx, dy) {

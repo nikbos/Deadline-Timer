@@ -37,12 +37,6 @@
         "type": "boolean",
         "label": "Deadline notifications",
         "defaultValue": true
-      },
-      {
-        "key": "sound",
-        "type": "boolean",
-        "label": "Deadline sound",
-        "defaultValue": true
       }
     ]
   }
