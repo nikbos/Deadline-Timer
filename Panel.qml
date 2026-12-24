@@ -374,7 +374,7 @@ Panel {
     if (!root.bar || !root.bar.run) return
     var message = root.activeSlot.title + " - "
       + ScheduleModel.formatRemaining(root.activeSlot.remainingSeconds) + " remaining"
-    root.bar.run("notify-send -a deadline-timer " + Util.shellQuote("Deadline approaching")
+    root.bar.run("notify-send -a deadline-timer -- " + Util.shellQuote("Deadline approaching")
       + " " + Util.shellQuote(message))
   }
 
@@ -437,20 +437,91 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.statusText
     foreground: "white"
     useActiveColor: false
-    labelVisible: true
+    labelVisible: false
     hasVisualContent: true
     active: !!root.activeSlot
     activeColor: root.activeSlot && root.activeSlot.remainingSeconds <= root.warningMinutes * 60
       ? Color.urgent
       : root.categoryColor(root.activeSlot ? root.activeSlot.category : "other")
-    tooltipText: root.statusText
     horizontalMargin: 8.75
     verticalPadding: 8.75
+    fixedWidth: vertical ? -1 : Math.max(12, barLabel.implicitWidth + scaledHorizontalMargin * 2)
+    fixedHeight: vertical ? Math.max(12, barLabel.implicitHeight + scaledVerticalPadding * 2) : -1
     onPressed: function(b) {
       if (b === Qt.LeftButton) root.toggle()
+    }
+
+    Text {
+      id: barLabel
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: root.statusText
+      color: button.foreground
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+      renderType: Text.NativeRendering
+    }
+  }
+
+  PopupWindow {
+    id: statusTooltip
+    readonly property bool hovered: button.tooltipHovered && !root.opened
+    property bool delayElapsed: false
+    onHoveredChanged: if (!hovered) delayElapsed = false
+
+    visible: !!tooltipAnchor.window && hovered && delayElapsed
+    color: "transparent"
+    implicitWidth: Math.ceil(tooltipLabel.implicitWidth + 20)
+    implicitHeight: Math.ceil(tooltipLabel.implicitHeight + 14)
+
+    Timer {
+      running: statusTooltip.hovered
+      interval: 400
+      onTriggered: statusTooltip.delayElapsed = true
+    }
+
+    anchor {
+      id: tooltipAnchor
+      window: button.QsWindow.window
+      adjustment: PopupAdjustment.Slide
+      edges: Edges.Top | Edges.Left
+      gravity: Edges.Bottom | Edges.Right
+      rect.width: 1
+      rect.height: 1
+
+      onAnchoring: {
+        var window = tooltipAnchor.window
+        if (!window || !root.bar) return
+        var position = root.bar.position
+        var x = (button.width - statusTooltip.implicitWidth) / 2
+        var y = position === "bottom" ? -statusTooltip.implicitHeight - 6 : button.height + 6
+        if (position === "left" || position === "right") {
+          x = position === "left" ? button.width + 6 : -statusTooltip.implicitWidth - 6
+          y = (button.height - statusTooltip.implicitHeight) / 2
+        }
+        var point = window.contentItem.mapFromItem(button, x, y)
+        tooltipAnchor.rect.x = Math.round(point.x)
+        tooltipAnchor.rect.y = Math.round(point.y)
+      }
+    }
+
+    BorderSurface {
+      anchors.fill: parent
+      color: Color.tooltip.background
+      borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+      radius: Style.cornerRadius
+
+      Text {
+        id: tooltipLabel
+        anchors.centerIn: parent
+        textFormat: Text.PlainText
+        text: root.statusText
+        color: Color.tooltip.text
+        font.family: button.fontFamily
+        font.pixelSize: Style.font.body
+      }
     }
   }
 
